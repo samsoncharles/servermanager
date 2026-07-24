@@ -17,20 +17,27 @@ Server Manager is a web-based dashboard and control panel for monitoring and man
 
 ## Installation & Setup
 
-1. **Clone the Repository**
+1. **Install System Dependencies (`ttyd`)**
+   The web-based terminal feature requires `ttyd` to be installed on your system.
+   ```bash
+   sudo systemctl start snapd
+   sudo snap install ttyd --classic
+   ```
+
+2. **Clone the Repository**
    ```bash
    git clone https://github.com/samsoncharles/servermanager.git
    cd servermanager
    ```
 
-2. **Create a Virtual Environment**
+3. **Create a Virtual Environment**
    It's highly recommended to use a virtual environment to manage dependencies:
    ```bash
    python3 -m venv myvenv
    source myvenv/bin/activate
    ```
 
-3. **Install Dependencies**
+4. **Install Dependencies**
    Install the required Python packages from `requirements.txt`. Key dependencies include `Flask`, `psutil`, and `python-pam`.
    ```bash
    pip install -r requirements.txt
