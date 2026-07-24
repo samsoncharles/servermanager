@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+myvenv/
+.venv/
+take_screenshots.py
+sysorbit.log
+sysorbit.log

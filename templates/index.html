@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SysOrbit · {{ hostname }}</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<canvas id="bg-canvas" class="bg-canvas"></canvas>
+<aside class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div class="sb-logo"><span class="sb-icon">⬡</span><span class="sb-label">SysOrbit</span></div>
+      <button class="sb-toggle-inline" onclick="toggleSidebar()" title="Toggle Sidebar">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="sb-user"><span class="badge sb-label">{{ user }}@{{ hostname }}</span><a href="/logout" class="sb-logout" title="Logout">⏻</a></div>
+  </div>
+  <nav class="sb-nav">
+    <a class="sb-link active" data-tab="overview"><i>◈</i><span class="sb-label">Overview</span></a>
+    <a class="sb-link" data-tab="activity"><i>★</i><span class="sb-label">Activity</span><span class="sb-status-dot" id="dot-activity"></span></a>
+    <a class="sb-link" data-tab="cpu"><i>⚙</i><span class="sb-label">CPU</span><span class="sb-mini-bar"><span id="sb-cpu-bar"></span></span></a>
+    <a class="sb-link" data-tab="memory"><i>◉</i><span class="sb-label">Memory</span><span class="sb-mini-bar"><span id="sb-mem-bar"></span></span></a>
+    <a class="sb-link" data-tab="storage"><i>◫</i><span class="sb-label">Storage</span></a>
+    <a class="sb-link" data-tab="network"><i>◎</i><span class="sb-label">Network</span></a>
+    <a class="sb-link" data-tab="connections"><i>⚯</i><span class="sb-label">Connections</span></a>
+    <a class="sb-link" data-tab="processes"><i>≡</i><span class="sb-label">Processes</span></a>
+    <a class="sb-link" data-tab="services"><i>⚒</i><span class="sb-label">Services</span></a>
+    <a class="sb-link" data-tab="packages"><i>📦</i><span class="sb-label">Packages</span></a>
+    <a class="sb-link" data-tab="files"><i>📁</i><span class="sb-label">Files</span></a>
+    <a class="sb-link" data-tab="logs"><i>▤</i><span class="sb-label">Logs</span></a>
+    <a class="sb-link" data-tab="terminal"><i>⌨</i><span class="sb-label">Terminal</span></a>
+    <a class="sb-link" data-tab="system"><i>ℹ</i><span class="sb-label">System</span></a>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-stats sb-label"><div id="sb-up">up —</div><div id="sb-load">—</div></div>
+  </div>
+</aside>
+
+<main class="main" id="mainContent">
+  <header class="topbar">
+    <div class="tb-left">
+      <button class="mobile-toggle" onclick="toggleSidebar()">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+      </button>
+      <h1 id="pageTitle">Overview</h1><span class="live-dot">● LIVE</span>
+    </div>
+    <div class="tb-right">
+      <button class="theme-sw-header" onclick="toggleTheme()" id="tBtn">☀ Light</button>
+      <span class="clock" id="clock">00:00:00</span>
+    </div>
+  </header>
+  <div class="panels-wrap">
+
+    <section id="tab-overview" class="panel active">
+      <div class="kpi-grid kpi-6">
+        <div class="kpi"><div class="kpi-label">CPU</div><div class="kpi-val" id="o-cpu">—</div><div class="bar"><div class="bar-fill" id="o-cpu-bar"></div></div></div>
+        <div class="kpi"><div class="kpi-label">MEMORY</div><div class="kpi-val" id="o-mem">—</div><div class="bar"><div class="bar-fill" id="o-mem-bar"></div></div></div>
+        <div class="kpi"><div class="kpi-label">SWAP</div><div class="kpi-val" id="o-swap">—</div><div class="bar"><div class="bar-fill" id="o-swap-bar"></div></div></div>
+        <div class="kpi"><div class="kpi-label">NET ↓</div><div class="kpi-val" id="o-rx">—</div></div>
+        <div class="kpi"><div class="kpi-label">NET ↑</div><div class="kpi-val" id="o-tx">—</div></div>
+        <div class="kpi"><div class="kpi-label">DISK I/O</div><div class="kpi-val" id="o-disk">—</div></div>
+      </div>
+      <div class="row-2">
+        <div class="card"><div class="card-h">CPU & Memory History</div><div class="chart-scroll-wrapper"><div class="chart-scroll-inner"><canvas id="ch-overview"></canvas></div></div></div>
+        <div class="card"><div class="card-h">Network Throughput</div><div class="chart-scroll-wrapper"><div class="chart-scroll-inner"><canvas id="ch-net"></canvas></div></div></div>
+      </div>
+      <div class="row-2">
+        <div class="card"><div class="card-h">Disk I/O</div><div class="chart-scroll-wrapper"><div class="chart-scroll-inner"><canvas id="ch-disk"></canvas></div></div></div>
+        <div class="card"><div class="card-h">Load Average</div><div class="load-display" id="load-display">—</div></div>
+      </div>
+      <div class="row-2">
+        <div class="card"><div class="card-h">Recent Activity</div><div id="overview-audit" class="stack-list"><span class="text-dim">Waiting for activity…</span></div></div>
+      </div>
+    </section>
+
+    <section id="tab-activity" class="panel">
+      <div class="activity-grid">
+        <div class="card activity-card">
+          <div class="card-h">Alert Center</div>
+          <div class="alert-scroll">
+            <div id="activity-alerts" class="stack-list"><span class="text-dim">No active alerts</span></div>
+          </div>
+        </div>
+        <div class="card activity-card">
+          <div class="card-h">Audit Trail</div>
+          <div class="audit-scroll">
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Status</th><th>Detail</th></tr></thead>
+                <tbody id="audit-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-cpu" class="panel">
+      <div class="row-3">
+        <div class="card glass-card"><div class="card-h">Total CPU</div><div class="chart-box sq"><canvas id="ch-cpu-gauge"></canvas></div><div class="gauge-label" id="cpu-gauge-lbl">—</div></div>
+        <div class="card glass-card"><div class="card-h">Time Distribution</div><div class="chart-box sq"><canvas id="ch-cpu-times"></canvas></div></div>
+        <div class="card glass-card"><div class="card-h">Processor Info</div><div class="detail-list modern-list" id="cpu-details"><div class="skel"></div></div></div>
+      </div>
+      <div class="card full glass-card"><div class="card-h">Per-Core Usage</div><div id="core-bars-wrap" class="core-bars modern-bars"></div></div>
+      <div class="card full glass-card"><div class="card-h">Temperatures</div><div class="detail-list modern-list" id="cpu-temps"><div class="skel"></div></div></div>
+    </section>
+
+    <section id="tab-memory" class="panel">
+      <div class="row-2"><div class="card glass-card"><div class="card-h" id="mem-hist-title">Memory History</div><div class="chart-scroll-wrapper"><div class="chart-scroll-inner"><canvas id="ch-mem-hist"></canvas></div></div></div><div class="card glass-card"><div class="card-h">Composition</div><div class="chart-box"><canvas id="ch-mem-donut"></canvas></div></div></div>
+      <div class="row-3">
+        <div class="card glass-card"><div class="card-h">RAM Summary</div><div class="kpi-grid kpi-3" id="mem-kpi"></div></div>
+        <div class="card glass-card"><div class="card-h">RAM Breakdown</div><div class="detail-list modern-list" id="ram-details"><div class="skel"></div></div></div>
+        <div class="card glass-card"><div class="card-h">Swap Breakdown</div><div class="detail-list modern-list" id="swap-details"><div class="skel"></div></div></div>
+      </div>
+    </section>
+
+    <section id="tab-storage" class="panel">
+      <div class="card full glass-card"><div class="card-h">Disk I/O History</div><div class="storage-chart-wrapper"><div class="storage-chart-inner"><canvas id="ch-storage-io"></canvas></div></div></div>
+      <div class="grid-cards" id="storage-grid"><div class="card skel glass-card" style="height:140px"></div></div>
+      <div class="card full glass-card"><div class="card-h">Block Devices (lsblk)</div><div class="tbl-wrap" id="lsblk-wrap"><div class="skel"></div></div></div>
+    </section>
+
+    <section id="tab-network" class="panel">
+      <div class="grid-cards" id="net-grid"><div class="card skel" style="height:200px"></div></div>
+    </section>
+
+    <section id="tab-connections" class="panel panel-fill">
+      <div class="toolbar">
+        <input type="text" id="conn-q" placeholder="Filter connections...">
+      </div>
+      <div class="tbl-wrap modern-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Protocol</th>
+              <th>Local Address</th>
+              <th>Remote Address</th>
+              <th>Status</th>
+              <th>PID</th>
+              <th>Process</th>
+            </tr>
+          </thead>
+          <tbody id="conn-tb"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-processes" class="panel">
+      <div class="toolbar"><input type="text" id="proc-q" placeholder="Filter by name or PID"><button class="btn" onclick="toggleOptionalPanel('proc-detail-card')">Details</button><button class="btn" id="procLiveBtn" onclick="toggleProcLive()">Stop Live</button><button class="btn btn-danger" id="killSelectedBtn" onclick="killSelected()" disabled>Kill Selected</button></div>
+      <div class="tbl-wrap modern-table">
+        <table><thead><tr><th><input type="checkbox" id="proc-check-all"></th><th>PID</th><th>Name</th><th>User</th><th>CPU%</th><th>MEM%</th><th>THR</th><th>Status</th><th>Action</th></tr></thead><tbody id="proc-tb"></tbody></table>
+      </div>
+      <div class="card detail-card optional-panel optional-panel-hidden glass-card" id="proc-detail-card"><div class="card-h">Process Detail</div><div id="proc-detail" class="detail-list modern-list"><span class="text-dim">Select a process to inspect command line, files, and connections.</span></div></div>
+    </section>
+
+    <section id="tab-services" class="panel panel-fill">
+      <div class="svc-container">
+        <aside class="svc-sidebar glass-card">
+          <div class="svc-sidebar-header">
+            <input type="text" id="svc-q" placeholder="Filter services...">
+            <button class="btn-icon" onclick="fetchSvc()">↻</button>
+          </div>
+          <div class="svc-list" id="svc-tb">
+            <!-- Dynamically filled -->
+          </div>
+        </aside>
+        <main class="svc-main glass-card">
+          <div id="svc-welcome" class="svc-empty">
+            <div class="fe-preview-icon">⚒</div>
+            <p>Select a service to manage and view real-time metrics</p>
+          </div>
+          <div id="svc-dashboard" class="svc-dashboard" style="display:none">
+            <div class="svc-dash-header">
+              <div class="svc-dash-title-wrap">
+                <h2 id="svc-dash-name">service.name</h2>
+                <div id="svc-dash-status-pill" class="status-pill">Active</div>
+              </div>
+              <div class="svc-dash-actions">
+                <button id="svc-btn-start" class="btn btn-success" onclick="svcAction('start', selectedServiceUnit)">Start</button>
+                <button id="svc-btn-stop" class="btn btn-danger" onclick="svcAction('stop', selectedServiceUnit)">Stop</button>
+                <button id="svc-btn-restart" class="btn btn-warning" onclick="svcAction('restart', selectedServiceUnit)">Restart</button>
+              </div>
+            </div>
+            
+            <div class="svc-dash-grid">
+              <div class="svc-metric-card">
+                <div class="metric-label">Memory Usage</div>
+                <div class="metric-value" id="svc-dash-mem">0 MB</div>
+              </div>
+              <div class="svc-metric-card">
+                <div class="metric-label">CPU Time</div>
+                <div class="metric-value" id="svc-dash-cpu">0.0s</div>
+              </div>
+              <div class="svc-metric-card">
+                <div class="metric-label">Tasks</div>
+                <div class="metric-value" id="svc-dash-tasks">0</div>
+              </div>
+              <div class="svc-metric-card">
+                <div class="metric-label">Main PID</div>
+                <div class="metric-value" id="svc-dash-pid">0</div>
+              </div>
+            </div>
+
+            <div class="svc-dash-section">
+              <div class="section-title">Unit Configuration</div>
+              <div class="detail-list modern-list" id="svc-dash-details"></div>
+            </div>
+
+            <div class="svc-dash-section log-section">
+              <div class="section-title">Journal Logs</div>
+              <div class="log-box" id="svc-dash-logs"></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <section id="tab-packages" class="panel panel-fill">
+      <div class="toolbar">
+        <input type="text" id="pkg-q" placeholder="Filter packages...">
+        <button class="btn" id="pkg-btn-installed" onclick="togglePkgView('installed')" class="active">Installed</button>
+        <button class="btn" id="pkg-btn-upgradable" onclick="togglePkgView('upgradable')">Upgradable <span id="pkg-upg-badge" class="badge" style="background:var(--primary);color:#fff;padding:2px 6px;border-radius:99px;margin-left:4px">0</span></button>
+      </div>
+      <div class="tbl-wrap modern-table">
+        <table>
+          <thead>
+            <tr id="pkg-head">
+              <th>Package</th>
+              <th>Version</th>
+              <th>Architecture</th>
+            </tr>
+          </thead>
+          <tbody id="pkg-tb"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-files" class="panel panel-fill">
+      <div class="fe-container">
+        <!-- Explorer Sidebar (Toggleable) -->
+        <aside class="fe-sidebar" id="fe-sidebar">
+          <div class="fe-sidebar-section">
+            <div class="fe-sidebar-title">Quick Access</div>
+            <div class="fe-sidebar-links">
+              <a href="#" class="fe-sidebar-link" onclick="feNavigate('/root')"><i>🏠</i> Root</a>
+              <a href="#" class="fe-sidebar-link" onclick="feNavigate('/home')"><i>👤</i> Home</a>
+              <a href="#" class="fe-sidebar-link" onclick="feNavigate('/etc')"><i>⚙️</i> Config</a>
+              <a href="#" class="fe-sidebar-link" onclick="feNavigate('/var/log')"><i>📜</i> Logs</a>
+              <a href="#" class="fe-sidebar-link" onclick="feNavigate('/tmp')"><i>🗑️</i> Temp</a>
+            </div>
+          </div>
+          <div class="fe-sidebar-section">
+            <div class="fe-sidebar-title">Roots</div>
+            <div class="fe-sidebar-links" id="fe-roots-list">
+              {% for root in file_roots %}
+              <a href="#" class="fe-sidebar-link" onclick="feNavigate('{{ root.path }}')"><i>📦</i> {{ root.label }}</a>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="fe-sidebar-section">
+            <div class="fe-sidebar-title">Tools</div>
+            <div class="fe-sidebar-links">
+              <button class="fe-sidebar-btn" onclick="feToggleSortMenu()" title="Sort Options"><i>📊</i> Sort</button>
+              <button class="fe-sidebar-btn" onclick="feToggleFilterModal()" title="Filter Files"><i>🔍</i> Filter</button>
+              <button class="fe-sidebar-btn" onclick="feTogglePropertiesModal()" title="Batch Properties"><i>ℹ️</i> Properties</button>
+            </div>
+          </div>
+          <div class="fe-sidebar-section">
+            <div class="fe-sidebar-title">Actions</div>
+            <div class="fe-sidebar-links">
+              <button class="fe-sidebar-btn fe-btn-primary" onclick="feUpload()" title="Upload Files"><i>⬆</i> Upload</button>
+              <button class="fe-sidebar-btn" onclick="feNewDir()" title="Create Folder"><i>➕</i> Folder</button>
+              <button class="fe-sidebar-btn fe-btn-danger" onclick="feToggleDeleteModal()" title="Delete Selected"><i>🗑</i> Delete</button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="fe-main">
+          <!-- Explorer Top Bar -->
+          <div class="fe-header">
+            <div class="fe-header-top">
+              <button class="btn-icon" onclick="feToggleSidebar()" title="Toggle Sidebar">☰</button>
+              <input type="text" id="fe-path-input" class="fe-path-input" placeholder="Enter path...">
+              <button class="btn-icon" id="fe-view-toggle" onclick="feToggleView()" title="Toggle View">🔲</button>
+            </div>
+            <div class="fe-header-bottom">
+              <div class="fe-breadcrumbs" id="fe-breadcrumbs"></div>
+              <div class="fe-actions">
+                <div class="fe-search-wrap">
+                  <input type="text" id="fe-search" placeholder="Search files..." onkeyup="if(event.key==='Enter')feSearch()">
+                  <button onclick="feSearch()">🔍</button>
+                </div>
+                <button class="btn" onclick="feUpload()">⬆ Upload</button>
+                <button class="btn" onclick="feNewDir()">+ Folder</button>
+                <button class="btn btn-danger" id="fe-del-btn" onclick="feDeleteSelected()" disabled>🗑 Delete</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="fe-content-wrap">
+            <!-- File List/Grid -->
+            <div class="fe-content list-view" id="fe-content">
+              <table id="fe-table">
+                <thead>
+                  <tr>
+                    <th style="width:40px"><input type="checkbox" id="fe-check-all"></th>
+                    <th>Name</th>
+                    <th>Size</th>
+                    <th>Modified</th>
+                    <th>Perms</th>
+                  </tr>
+                </thead>
+                <tbody id="fe-body">
+                  <!-- Dynamically filled -->
+                </tbody>
+              </table>
+              <div id="fe-grid" class="fe-grid" style="display:none">
+                <!-- Dynamically filled -->
+              </div>
+            </div>
+
+            <!-- Preview Panel (MinIO style) -->
+            <aside class="fe-preview-panel" id="fe-preview-panel">
+              <div class="fe-preview-empty" id="fe-preview-empty">
+                <div class="fe-preview-icon">📂</div>
+                <p>Select a file to preview</p>
+              </div>
+              <div class="fe-preview-content" id="fe-preview-content" style="display:none">
+                <div class="fe-preview-header">
+                  <h3 id="fe-preview-name">filename.txt</h3>
+                  <button class="so-icon-btn" onclick="feClosePreview()">✕</button>
+                </div>
+                <div class="fe-preview-body">
+                  <div class="fe-preview-visual" id="fe-preview-visual">
+                    <!-- Image or Icon -->
+                  </div>
+                  <div class="fe-preview-info">
+                    <div class="so-kv"><span class="k">Size:</span><span class="v" id="fe-preview-size">-</span></div>
+                    <div class="so-kv"><span class="k">Modified:</span><span class="v" id="fe-preview-date">-</span></div>
+                    <div class="so-kv"><span class="k">Path:</span><span class="v" id="fe-preview-path">-</span></div>
+                  </div>
+                  <div class="fe-preview-actions">
+                    <button class="btn btn-primary" id="fe-preview-edit-btn" onclick="feEditCurrent()">Edit Content</button>
+                    <button class="btn" id="fe-preview-dl-btn" onclick="feDownloadCurrent()">Download</button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden elements -->
+      <input type="file" id="fe-file-input" style="display:none" multiple>
+      <div id="fe-context-menu" class="context-menu" style="display:none"></div>
+
+      <!-- Editor Modal Integration -->
+      <div id="fe-editor-modal" class="so-modal-backdrop so-modal-hidden">
+        <div class="so-modal" style="width: 90%; max-width: 1000px; height: 80vh;">
+          <div class="so-modal-head">
+            <div class="so-modal-title" id="fe-editor-title">Editing File</div>
+            <button class="so-icon-btn" onclick="feCloseEditor()">✕</button>
+          </div>
+          <div class="so-modal-body" style="padding:0">
+            <textarea id="fe-editor" class="editor-area" style="height:100%; border:none; border-radius:0"></textarea>
+          </div>
+          <div class="so-modal-actions">
+            <button class="btn" onclick="feCloseEditor()">Cancel</button>
+            <button class="btn btn-primary" onclick="feSave()">Save Changes</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sort Options Modal -->
+      <div id="fe-sort-modal" class="so-modal-backdrop so-modal-hidden">
+        <div class="so-modal" style="width: 90%; max-width: 400px;">
+          <div class="so-modal-head">
+            <div class="so-modal-title">Sort Options</div>
+            <button class="so-icon-btn" onclick="feCloseSortMenu()">✕</button>
+          </div>
+          <div class="so-modal-body">
+            <div class="fe-sort-group">
+              <label class="fe-radio-label"><input type="radio" name="fe-sort" value="name" onchange="feSortBy('name')"><span>Name (A-Z)</span></label>
+              <label class="fe-radio-label"><input type="radio" name="fe-sort" value="size" onchange="feSortBy('size')"><span>Size (Largest)</span></label>
+              <label class="fe-radio-label"><input type="radio" name="fe-sort" value="date" onchange="feSortBy('date')"><span>Modified (Newest)</span></label>
+              <label class="fe-radio-label"><input type="radio" name="fe-sort" value="type" onchange="feSortBy('type')"><span>Type (Folders First)</span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Modal -->
+      <div id="fe-filter-modal" class="so-modal-backdrop so-modal-hidden">
+        <div class="so-modal" style="width: 90%; max-width: 450px;">
+          <div class="so-modal-head">
+            <div class="so-modal-title">Filter Files</div>
+            <button class="so-icon-btn" onclick="feToggleFilterModal()">✕</button>
+          </div>
+          <div class="so-modal-body">
+            <div class="fe-filter-group"><label>File Pattern (*.txt, *.log):</label><input type="text" id="fe-filter-pattern" class="fe-input-modal" placeholder="e.g., *.log"></div>
+            <div class="fe-filter-group"><label>Show Hidden Files:</label><label class="fe-checkbox-label"><input type="checkbox" id="fe-show-hidden" onchange="feApplyFilter()"><span>Include hidden files</span></label></div>
+            <div class="fe-filter-group"><label>File Type:</label><select id="fe-type-filter" class="fe-input-modal" onchange="feApplyFilter()"><option value="">All Files</option><option value="dir">Folders Only</option><option value="file">Files Only</option></select></div>
+          </div>
+          <div class="so-modal-actions">
+            <button class="btn" onclick="feToggleFilterModal()">Close</button>
+            <button class="btn btn-primary" onclick="feApplyFilter()">Apply Filter</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Properties Modal -->
+      <div id="fe-properties-modal" class="so-modal-backdrop so-modal-hidden">
+        <div class="so-modal" style="width: 90%; max-width: 500px;">
+          <div class="so-modal-head">
+            <div class="so-modal-title">Batch Properties</div>
+            <button class="so-icon-btn" onclick="feTogglePropertiesModal()">✕</button>
+          </div>
+          <div class="so-modal-body">
+            <div id="fe-properties-content">
+              <div class="so-kv"><span class="k">Selected:</span><span class="v" id="fe-props-count">0 items</span></div>
+              <div class="so-kv"><span class="k">Total Size:</span><span class="v" id="fe-props-size">—</span></div>
+              <div class="so-kv"><span class="k">Folders:</span><span class="v" id="fe-props-folders">0</span></div>
+              <div class="so-kv"><span class="k">Files:</span><span class="v" id="fe-props-files">0</span></div>
+            </div>
+            <div class="fe-props-actions" style="margin-top:20px; padding-top:20px; border-top:1px solid var(--border)">
+              <label>Change Permissions:</label><input type="text" id="fe-new-perms" class="fe-input-modal" placeholder="755 or 644">
+              <button class="btn btn-primary" style="margin-top:12px; width:100%" onclick="feApplyPermissions()">Apply to Selected</button>
+            </div>
+          </div>
+          <div class="so-modal-actions">
+            <button class="btn" onclick="feTogglePropertiesModal()">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Delete Confirmation Modal -->
+      <div id="fe-delete-modal" class="so-modal-backdrop so-modal-hidden">
+        <div class="so-modal" style="width: 90%; max-width: 400px;">
+          <div class="so-modal-head">
+            <div class="so-modal-title">Delete Files</div>
+            <button class="so-icon-btn" onclick="feToggleDeleteModal()">✕</button>
+          </div>
+          <div class="so-modal-body">
+            <p style="color:var(--text-2); margin-bottom:16px">Are you sure you want to delete <strong id="fe-delete-count">0</strong> item(s)? This action cannot be undone.</p>
+            <div id="fe-delete-list" style="max-height:200px; overflow-y:auto; background:var(--input-bg); padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:16px"></div>
+          </div>
+          <div class="so-modal-actions">
+            <button class="btn" onclick="feToggleDeleteModal()">Cancel</button>
+            <button class="btn btn-danger" onclick="feConfirmDelete()">Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Anime Loader -->
+      <div id="fe-loader" class="fe-loader-overlay" style="display:none">
+        <div class="anime-loader">
+          <div class="circle"></div>
+          <div class="circle"></div>
+          <div class="circle"></div>
+          <div class="loader-content">
+            <div class="loader-text" id="fe-loader-action">PROCESSING</div>
+            <div class="loader-pct" id="fe-loader-pct">0%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-logs" class="panel panel-fill">
+      <div class="toolbar"><button class="btn active" id="logBtnApp">SysOrbit Logs</button><button class="btn" id="logBtnKernel">Kernel Logs</button><button class="btn" onclick="clearLogs()">Clear</button></div>
+      <div class="log-box" id="log-out"><span class="text-dim">Waiting…</span></div>
+    </section>
+
+    <section id="tab-terminal" class="panel panel-fill">
+      <div class="term-tabs-bar" id="term-tabs-bar">
+        <div class="term-tab active" data-id="1" onclick="switchTermTab('1')">
+          <span class="term-tab-title">Terminal 1</span>
+          <span class="term-tab-close" onclick="closeTermTab(event, '1')">✕</span>
+        </div>
+        <button class="term-add-tab" onclick="addTermTab()" title="New Tab">+</button>
+      </div>
+      <div class="term-frames-container" id="term-frames-container">
+        <div class="term-frame-wrap active" id="term-frame-1">
+          <iframe src="http://{{ request.host.split(':')[0] }}:{{ ttyd_port }}"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-system" class="panel">
+      <div class="row-2">
+        <div class="card"><div class="card-h">System Information</div><div class="detail-list" id="sys-info"><div class="skel"></div></div></div>
+        <div class="card"><div class="card-h">Sessions & Security</div><div class="detail-list" id="sys-users"><div class="skel"></div></div></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="so-modal-backdrop so-modal-hidden" id="so-modal-backdrop" aria-hidden="true">
+  <div class="so-modal" role="dialog" aria-modal="true" aria-labelledby="so-modal-title">
+    <div class="so-modal-head">
+      <div class="so-modal-title" id="so-modal-title">Modal</div>
+      <button class="so-icon-btn" id="so-modal-x" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="so-modal-body" id="so-modal-body"></div>
+    <div class="so-modal-actions" id="so-modal-actions"></div>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+<script src="/static/js/fileexplorer.js"></script>
+</body>
+</html>
